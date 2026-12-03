@@ -1,0 +1,38 @@
+{
+  "mode": "cpu-demo",
+  "density": "demo",
+  "num_nodes": 1468,
+  "num_tets": 5616,
+  "seed": 42,
+  "yield_strength_mpa": 276.0,
+  "splits": {
+    "train": {
+      "count": 130,
+      "unsafe_count": 0,
+      "mean_peak_mpa": 80.53035736083984,
+      "max_peak_mpa": 268.5011291503906,
+      "mean_solve_ms": 561.3082885742188
+    },
+    "cal": {
+      "count": 40,
+      "unsafe_count": 1,
+      "mean_peak_mpa": 96.74946594238281,
+      "max_peak_mpa": 280.4596252441406,
+      "mean_solve_ms": 535.7855834960938
+    },
+    "id_test": {
+      "count": 30,
+      "unsafe_count": 0,
+      "mean_peak_mpa": 82.45018005371094,
+      "max_peak_mpa": 186.07244873046875,
+      "mean_solve_ms": 536.4456787109375
+    },
+    "ood_test": {
+      "count": 50,
+      "unsafe_count": 44,
+      "mean_peak_mpa": 623.1826782226562,
+      "max_peak_mpa": 2130.71142578125,
+      "mean_solve_ms": 548.2317504882812
+    }
+  }
+}

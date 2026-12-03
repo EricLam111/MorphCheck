@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-slate: #141923;
+    --bg-billet: #1d2432;
+    --bg-viewport: #0f141c;
+    --border-rule: #2c364a;
+    --text-chalk: #edf2f7;
+    --text-scale: #8e9bae;
+    --accent-cobalt: #3b82f6;
+    --accent-amber: #f59e0b;
+    --accent-crimson: #ef4444;
+  }
+
+  body {
+    font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-slate);
+    color: var(--text-chalk);
+    margin: 0;
+  }
+
+  .font-mono-num {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.ood-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(245, 158, 11, 0.24),
+    rgba(245, 158, 11, 0.24) 4px,
+    rgba(245, 158, 11, 0.08) 4px,
+    rgba(245, 158, 11, 0.08) 8px
+  );
+}
+
+input[type="range"].metrology-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  z-index: 2;
+}
+
+input[type="range"].metrology-slider:focus {
+  outline: none;
+}
+
+input[type="range"].metrology-slider::-webkit-slider-runnable-track {
+  height: 18px;
+  background: transparent;
+}
+
+input[type="range"].metrology-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 18px;
+  border-radius: 2px;
+  background: #edf2f7;
+  border: 1px solid #0f141c;
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.45);
+  transition: background-color 120ms ease;
+}
+
+input[type="range"].metrology-slider.is-ood::-webkit-slider-thumb {
+  background: #f59e0b;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.7);
+}
+
+input[type="range"].metrology-slider::-moz-range-thumb {
+  width: 12px;
+  height: 18px;
+  border-radius: 2px;
+  background: #edf2f7;
+  border: 1px solid #0f141c;
+}

@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Large generated datasets & production checkpoints
+data/raw/
+data/full/
+checkpoints/full/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp

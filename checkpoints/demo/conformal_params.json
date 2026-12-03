@@ -1,0 +1,10 @@
+{
+  "alpha": 0.02,
+  "quantile_q": 7.944526953524433,
+  "epsilon": 1.0,
+  "ood_width_threshold_mpa": 81.36303207673859,
+  "yield_strength_mpa": 276.0,
+  "num_cal_samples": 40,
+  "cal_mean_width_mpa": 55.71303755217618,
+  "cal_max_score": 6.9082843074125515
+}

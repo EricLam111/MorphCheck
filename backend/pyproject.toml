@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "morphcheck"
+version = "0.1.0"
+description = "Uncertainty-aware neural FEA surrogate for interactive 3D structural bracket editing"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.12",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.7",
+    "scikit-fem>=9.0",
+    "pytest>=8.0",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+ml = [
+    "torch>=2.4",
+    "gmsh>=4.12",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["morphcheck*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
