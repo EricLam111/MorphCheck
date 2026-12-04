@@ -190,6 +190,13 @@ export function App() {
               ? `${config.material_name} (Yield ${config.yield_strength_mpa} MPa)`
               : "Loading material specification..."}
           </span>
+          {config && (
+            <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-xs text-[11px] font-mono-num bg-[#141923] border border-[#2C364A] text-[#93C5FD]">
+              {config.mode === "full"
+                ? `${Math.round(config.mesh.num_tets / 1000)}k-tet ensemble`
+                : "Demo mesh"}
+            </span>
+          )}
         </div>
 
         {/* View Switcher */}
@@ -288,7 +295,14 @@ export function App() {
           />
         </main>
       ) : (
-        <BenchmarkView report={benchmark} />
+        <BenchmarkView
+          report={benchmark}
+          onInspectSample={(sampleParams) => {
+            setActivePresetId(null);
+            setParams(sampleParams);
+            setView("workbench");
+          }}
+        />
       )}
     </div>
   );

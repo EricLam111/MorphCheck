@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Grid, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -32,8 +32,6 @@ function BracketMesh({
   exaggerateDeformation,
   params,
 }: BracketMeshProps) {
-  const geomRef = useRef<THREE.BufferGeometry>(null);
-
   const numNodes = coords.length / 3;
   const { positionBuf, colorBuf, indexArr } = useMemo(() => {
     return {
@@ -43,9 +41,22 @@ function BracketMesh({
     };
   }, [numNodes, surfaceTris]);
 
+  const solidGeom = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(positionBuf, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(colorBuf, 3));
+    g.setIndex(new THREE.BufferAttribute(indexArr, 1));
+    return g;
+  }, [positionBuf, colorBuf, indexArr]);
+
   useEffect(() => {
-    const geom = geomRef.current;
-    if (!geom || coords.length === 0) return;
+    return () => {
+      solidGeom.dispose();
+    };
+  }, [solidGeom]);
+
+  useEffect(() => {
+    if (coords.length === 0) return;
 
     const scaleDisp = exaggerateDeformation ? 18.0 : 0.0;
     const centerX = (params.wall_thickness + params.flange_length) * 0.45;
@@ -72,28 +83,12 @@ function BracketMesh({
       colorBuf[ix + 2] = b;
     }
 
-    const posAttr = geom.getAttribute("position") as THREE.BufferAttribute | undefined;
-    const colAttr = geom.getAttribute("color") as THREE.BufferAttribute | undefined;
-
-    if (!posAttr) {
-      geom.setAttribute("position", new THREE.BufferAttribute(positionBuf, 3));
-    } else {
-      posAttr.needsUpdate = true;
-    }
-
-    if (!colAttr) {
-      geom.setAttribute("color", new THREE.BufferAttribute(colorBuf, 3));
-    } else {
-      colAttr.needsUpdate = true;
-    }
-
-    if (!geom.getIndex()) {
-      geom.setIndex(new THREE.BufferAttribute(indexArr, 1));
-    }
-
-    geom.computeVertexNormals();
-    geom.computeBoundingSphere();
+    (solidGeom.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
+    (solidGeom.getAttribute("color") as THREE.BufferAttribute).needsUpdate = true;
+    solidGeom.computeVertexNormals();
+    solidGeom.computeBoundingSphere();
   }, [
+    solidGeom,
     coords,
     fieldValues,
     displacement,
@@ -102,7 +97,6 @@ function BracketMesh({
     numNodes,
     positionBuf,
     colorBuf,
-    indexArr,
     params.wall_thickness,
     params.flange_length,
   ]);
@@ -119,8 +113,7 @@ function BracketMesh({
 
   return (
     <group>
-      <mesh>
-        <bufferGeometry ref={geomRef} />
+      <mesh geometry={solidGeom}>
         <meshStandardMaterial
           vertexColors
           roughness={0.38}
@@ -130,16 +123,7 @@ function BracketMesh({
       </mesh>
 
       {showWireframe && (
-        <mesh>
-          <bufferGeometry
-            attach="geometry"
-            onUpdate={(g) => {
-              if (geomRef.current) {
-                g.setAttribute("position", geomRef.current.getAttribute("position"));
-                g.setIndex(geomRef.current.getIndex());
-              }
-            }}
-          />
+        <mesh geometry={solidGeom}>
           <meshBasicMaterial color="#0f141c" wireframe transparent opacity={0.28} />
         </mesh>
       )}

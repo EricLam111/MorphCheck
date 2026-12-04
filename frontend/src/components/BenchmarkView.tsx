@@ -9,13 +9,15 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { BenchmarkReport } from "../types";
+import { Box } from "lucide-react";
+import { BenchmarkReport, BracketParams } from "../types";
 
 interface BenchmarkViewProps {
   report: BenchmarkReport | null;
+  onInspectSample?: (params: BracketParams) => void;
 }
 
-export function BenchmarkView({ report }: BenchmarkViewProps) {
+export function BenchmarkView({ report, onInspectSample }: BenchmarkViewProps) {
   if (!report) {
     return (
       <div className="flex-1 flex items-center justify-center text-sm text-[#8E9BAE]">
@@ -229,6 +231,80 @@ export function BenchmarkView({ report }: BenchmarkViewProps) {
             </tbody>
           </table>
         </div>
+
+        {/* Sampled Uncalibrated False Negatives Explorer */}
+        {missedPoints.length > 0 && (
+          <div className="bg-[#1D2432] border border-[#2C364A] rounded overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#2C364A] flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-[#EDF2F7]">
+                  Sampled uncalibrated false negatives caught by MorphCheck
+                </h2>
+                <p className="text-xs text-[#8E9BAE] mt-0.5">
+                  Select any missed OOD bracket below to inspect its 3D stress field and live FEA verification.
+                </p>
+              </div>
+              <span className="text-xs font-mono-num text-[#FCA5A5]">
+                Showing top {Math.min(5, missedPoints.length)} of {missedPoints.length} missed
+              </span>
+            </div>
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#141923] border-b border-[#2C364A] text-[#8E9BAE]">
+                <tr>
+                  <th className="py-2 px-4 font-medium">Geometry (t / r / L)</th>
+                  <th className="py-2 px-4 font-medium">Tip load</th>
+                  <th className="py-2 px-4 font-medium">Uncalibrated GNN</th>
+                  <th className="py-2 px-4 font-medium">Conformal bound</th>
+                  <th className="py-2 px-4 font-medium">Ground-truth FEA</th>
+                  <th className="py-2 px-4 font-medium text-right">Inspect</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#2C364A] font-mono-num">
+                {[...missedPoints]
+                  .sort((a, b) => b.true_peak_mpa - a.true_peak_mpa)
+                  .slice(0, 5)
+                  .map((s) => (
+                    <tr key={s.index} className="hover:bg-[#141923]/60">
+                      <td className="py-2 px-4 text-[#CBD5E1]">
+                        {s.wall_thickness.toFixed(1)} / {s.fillet_radius.toFixed(1)} /{" "}
+                        {s.flange_length.toFixed(0)} mm
+                      </td>
+                      <td className="py-2 px-4 text-[#CBD5E1]">{s.tip_load.toFixed(0)} N</td>
+                      <td className="py-2 px-4 text-[#86EFAC]">
+                        {s.uncalibrated_pred_mpa.toFixed(1)} MPa
+                      </td>
+                      <td className="py-2 px-4 text-[#FCD34D]">
+                        {s.conformal_upper_mpa.toFixed(1)} MPa
+                      </td>
+                      <td className="py-2 px-4 text-[#FCA5A5] font-semibold">
+                        {s.true_peak_mpa.toFixed(1)} MPa
+                      </td>
+                      <td className="py-2 px-4 text-right font-sans">
+                        {onInspectSample && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onInspectSample({
+                                wall_thickness: Number(s.wall_thickness.toFixed(1)),
+                                fillet_radius: Number(s.fillet_radius.toFixed(1)),
+                                flange_length: Number(s.flange_length.toFixed(1)),
+                                hole_radius: Number(s.hole_radius.toFixed(1)),
+                                tip_load: Math.round(s.tip_load / 10) * 10,
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs bg-[#141923] hover:bg-[#3B82F6] border border-[#2C364A] hover:border-[#3B82F6] text-[#EDF2F7] text-xs font-medium transition-colors cursor-pointer"
+                          >
+                            <Box className="w-3 h-3" />
+                            Load in 3D workbench
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

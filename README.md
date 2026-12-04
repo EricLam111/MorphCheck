@@ -1,0 +1,88 @@
+# MorphCheck — Uncertainty-Aware Neural FEA Surrogate
+
+**Track:** AI for Science  
+**Domain:** Interactive 3D structural mechanics & conformal uncertainty quantification
+
+Pure neural surrogates for engineering simulation are fast, but they silently hallucinate unsafe stress numbers the moment a user edits a geometry outside the training distribution. **MorphCheck** pairs a 5-model pure-PyTorch **MeshGraphNet** ensemble with **Normalized Split Conformal Prediction** and automatic **Solver Escalation** to a real 3D Finite Element Analysis (`scikit-fem`) solver—delivering real-time 3D stress feedback on in-distribution edits and **zero unsafe false negatives** on out-of-distribution geometries.
+
+---
+
+## Production Benchmark (`full` 12,000-Tet Model, RTX 3060)
+
+Trained on **1,000 In-Distribution** 3D linear elastic static FEA runs (`650` train / `200` conformal calibration / `150` ID test) and stress-tested on **150 Out-of-Distribution** designs (`6061-T6 Aluminum`, Yield Strength `276 MPa`, `2,850` nodes / `12,000` tetrahedra):
+
+| Metric | Uncalibrated Neural Surrogate | MorphCheck (Conformal + FEA Gate) |
+| :--- | :---: | :---: |
+| **OOD Unsafe False Negatives** (`140` unsafe OOD designs) | **61 / 140** (43.6% missed) | **0 / 140** (100% caught) |
+| **In-Distribution Peak Stress MAE** (`150` ID designs) | — | **7.51 MPa** (`R² = 0.9731`) |
+| **In-Distribution Escalation Rate** | 0% | **15.3%** (`84.7%` skip FEA) |
+| **Conformal Calibration** (`n = 200`, `α = 0.02`) | None | `q = 2.321`, OOD gate `17.39 MPa` |
+
+*See [data/full/benchmark_report.json](./data/full/benchmark_report.json) for all 300 per-design evaluation records.*
+
+---
+
+## System Architecture
+
+```text
+5 Parametric Sliders (wall_thickness, fillet_radius, flange_length, hole_radius, tip_load)
+   │
+   ▼
+[1] Analytical Diffeomorphic Morpher  ──► 2,850-node / 12,000-tet 3D L-Bracket (det J > 0)
+   │
+   ▼
+[2] Vectorized 5-Model Pure-PyTorch MeshGraphNet Ensemble (torch.baddbmm + Randomized Priors)
+   ├──► Mean 3D Stress Field (per-node von Mises MPa + 3D displacement mm)
+   └──► Raw Uncertainty û(x) (epistemic ensemble spread)
+   │
+   ▼
+[3] Dual-Trigger Normalized Split Conformal Gate
+   ├──► Conformal Upper Bound = σ̂_max + q_{1-α} · (û + ε)
+   └──► Trigger Solver Escalation if:
+          (a) Conformal Upper Bound >= 276 MPa Yield Strength, OR
+          (b) Uncertainty Width > 17.39 MPa OOD Gate
+   │
+   ├── NO  ──► Instant 3D Heatmap ("Verified fast")
+   └── YES ──► [4] Automatic 3D Linear Elastic FEA (scikit-fem / scipy)
+                  ──► Ground-Truth Stress Field + "Unsafe false negative prevented"
+```
+
+---
+
+## Quickstart (Run Locally with Pretrained `full` Weights)
+
+The repository includes the production `full` checkpoint (`checkpoints/full/ensemble.pt`, `2.75 MB`), conformal parameters, base mesh, and benchmark report—ready to run immediately.
+
+### 1. Backend (FastAPI + PyTorch + `scikit-fem`)
+```bash
+python -m venv backend/.venv
+# Linux/macOS: source backend/.venv/bin/activate
+# Windows:     backend\.venv\Scripts\activate
+
+pip install torch --index-url https://download.pytorch.org/whl/cu124   # or /whl/cpu without GPU
+pip install -e backend
+
+# Auto-detects and loads the production `full` 12,000-tet ensemble
+uvicorn morphcheck.api.main:app --host 127.0.0.1 --port 8000
+```
+
+### 2. Frontend (React + Three.js `@react-three/fiber` + Recharts)
+```bash
+cd frontend
+pnpm install
+pnpm dev
+```
+Open `http://127.0.0.1:5173`.
+
+### 3. Optional: Re-Measure CUDA Speedup on RTX 3060
+After pulling the vectorized `torch.baddbmm` ensemble predictor onto your CUDA machine, run a 5-second in-place timing refresh:
+```bash
+python -m morphcheck.ml.benchmark --retime --data-dir data/full --ckpt-dir checkpoints/full --fea-backend skfem --device cuda
+```
+
+---
+
+## Documentation & Architecture Decisions
+- [GLOSSARY.md](./GLOSSARY.md) — Canonical domain terminology
+- [UBUNTU_GPU_TODO.md](./UBUNTU_GPU_TODO.md) — Ubuntu + RTX 3060 training, retiming, and 60-second stage demo script
+- [docs/adr/](./docs/adr/) — Architecture Decision Records (`0001`–`0005`)

@@ -26,6 +26,7 @@ export interface PresetItem {
 }
 
 export interface ConfigResponse {
+  mode?: string;
   material_name: string;
   youngs_modulus_mpa: number;
   poisson_ratio: number;

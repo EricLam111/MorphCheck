@@ -91,7 +91,13 @@ def create_app(
     mode: Optional[str] = None,
 ) -> FastAPI:
     root = _repo_root()
-    resolved_mode = mode or os.environ.get("MORPHCHECK_MODE", "demo")
+    default_mode = (
+        "full"
+        if (root / "data" / "full" / "base_mesh.npz").exists()
+        and (root / "checkpoints" / "full" / "ensemble.pt").exists()
+        else "demo"
+    )
+    resolved_mode = mode or os.environ.get("MORPHCHECK_MODE", default_mode)
     resolved_data = Path(data_dir or os.environ.get("MORPHCHECK_DATA_DIR", root / "data" / resolved_mode))
     resolved_ckpt = Path(ckpt_dir or os.environ.get("MORPHCHECK_CKPT_DIR", root / "checkpoints" / resolved_mode))
 
@@ -138,6 +144,7 @@ def create_app(
         fixed_idx = np.flatnonzero(st.base_mesh.fixed_node_mask).tolist()
         load_idx = np.flatnonzero(st.base_mesh.load_node_mask).tolist()
         return {
+            "mode": st.mode,
             "material_name": MATERIAL_NAME,
             "youngs_modulus_mpa": YOUNGS_MODULUS_MPA,
             "poisson_ratio": POISSON_RATIO,

@@ -8,9 +8,12 @@ from pathlib import Path
 from typing import Dict, List
 
 import numpy as np
+import torch
 
-from morphcheck.config import YIELD_STRENGTH_MPA
+from morphcheck.config import BracketParams, YIELD_STRENGTH_MPA
+from morphcheck.fea.solver import solve_bracket_fea
 from morphcheck.geometry.base_mesh import BaseMesh
+from morphcheck.geometry.morpher import morph_bracket
 from morphcheck.ml.conformal import ConformalCalibrator, ConformalParams
 from morphcheck.ml.model import EnsemblePredictor
 
@@ -114,8 +117,9 @@ def run_benchmark(
     id_npz = dict(np.load(data_path / "id_test.npz"))
     ood_npz = dict(np.load(data_path / "ood_test.npz"))
 
-    # Warm up PyTorch JIT/allocator before timing
-    _ = predictor.predict(id_npz["coords"][0], float(id_npz["params"][0, 4]))
+    # Warm up PyTorch allocator/kernels before timing
+    for _ in range(5):
+        _ = predictor.predict(id_npz["coords"][0], float(id_npz["params"][0, 4]))
 
     id_res = _evaluate_split(predictor, calibrator, id_npz)
     ood_res = _evaluate_split(predictor, calibrator, ood_npz)
@@ -153,19 +157,98 @@ def run_benchmark(
     return report
 
 
+def retime_existing_report(
+    data_dir: str | Path,
+    ckpt_dir: str | Path,
+    fea_backend: str = "skfem",
+    n_fea_samples: int = 15,
+    device: str = "auto",
+) -> Dict[str, object]:
+    """Re-measure genuine FEA and vectorized GNN wall-clock timings using saved report samples."""
+    data_path = Path(data_dir)
+    ckpt_path = Path(ckpt_dir)
+    report_path = data_path / "benchmark_report.json"
+    if not report_path.exists():
+        raise FileNotFoundError(f"Expected existing report at {report_path}")
+
+    resolved_device = ("cuda" if torch.cuda.is_available() else "cpu") if device == "auto" else device
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    base_mesh = BaseMesh.load(data_path / "base_mesh.npz")
+    predictor = EnsemblePredictor.load(ckpt_path / "ensemble.pt", base_mesh=base_mesh, device=resolved_device)
+
+    id_samples = report["id_test"]["samples"]
+    morphed: List[tuple[BracketParams, np.ndarray]] = []
+    for s in id_samples:
+        p = BracketParams(
+            wall_thickness=float(s["wall_thickness"]),
+            fillet_radius=float(s["fillet_radius"]),
+            flange_length=float(s["flange_length"]),
+            hole_radius=float(s["hole_radius"]),
+            tip_load=float(s["tip_load"]),
+        )
+        morphed.append((p, morph_bracket(base_mesh, p)))
+
+    # Warm up batched GNN
+    for _ in range(5):
+        _ = predictor.predict(morphed[0][1], morphed[0][0].tip_load)
+
+    gnn_times = [predictor.predict(c, p.tip_load).inference_ms for p, c in morphed]
+    mean_gnn_ms = round(float(np.mean(gnn_times)), 2)
+
+    fea_count = min(max(1, n_fea_samples), len(morphed))
+    fea_times = [
+        solve_bracket_fea(base_mesh, c, p, backend=fea_backend).solve_time_ms
+        for p, c in morphed[:fea_count]
+    ]
+    mean_fea_ms = round(float(np.mean(fea_times)), 2)
+    speedup = round(mean_fea_ms / max(mean_gnn_ms, 0.1), 1)
+
+    report["mean_fea_ms"] = mean_fea_ms
+    report["mean_gnn_ms"] = mean_gnn_ms
+    report["speedup_factor"] = speedup
+    report["id_test"]["mean_fea_ms"] = mean_fea_ms
+    report["id_test"]["mean_gnn_ms"] = mean_gnn_ms
+    report["ood_test"]["mean_fea_ms"] = mean_fea_ms
+    report["ood_test"]["mean_gnn_ms"] = mean_gnn_ms
+
+    report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(
+        f"Retimed benchmark ({resolved_device}, fea={fea_backend}) -> "
+        f"Speedup: {speedup}x (FEA {mean_fea_ms:.1f} ms vs GNN {mean_gnn_ms:.2f} ms) | "
+        f"ID MAE: {report['id_test']['peak_mae_mpa']} MPa | "
+        f"OOD Unsafe FNs -> Uncalibrated: {report['ood_test']['uncalibrated_unsafe_false_negatives']}, "
+        f"MorphCheck: {report['ood_test']['morphcheck_unsafe_false_negatives']}"
+    )
+    return report
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Benchmark MorphCheck vs Uncalibrated GNN.")
     parser.add_argument("--data-dir", type=str, default="data/demo")
     parser.add_argument("--ckpt-dir", type=str, default="checkpoints/demo")
     parser.add_argument("--out-file", type=str, default=None)
-    parser.add_argument("--device", type=str, default="cpu")
+    parser.add_argument("--device", type=str, default="auto")
+    parser.add_argument("--retime", action="store_true", help="Re-measure FEA and batched GNN timings in place.")
+    parser.add_argument("--fea-backend", choices=["auto", "skfem", "scipy"], default="skfem")
+    parser.add_argument("--n-fea-samples", type=int, default=15)
     args = parser.parse_args()
-    run_benchmark(
-        data_dir=args.data_dir,
-        ckpt_dir=args.ckpt_dir,
-        out_file=args.out_file,
-        device=args.device,
-    )
+
+    if args.retime:
+        retime_existing_report(
+            data_dir=args.data_dir,
+            ckpt_dir=args.ckpt_dir,
+            fea_backend=args.fea_backend,
+            n_fea_samples=args.n_fea_samples,
+            device=args.device,
+        )
+    else:
+        resolved = ("cuda" if torch.cuda.is_available() else "cpu") if args.device == "auto" else args.device
+        run_benchmark(
+            data_dir=args.data_dir,
+            ckpt_dir=args.ckpt_dir,
+            out_file=args.out_file,
+            device=resolved,
+        )
 
 
 if __name__ == "__main__":

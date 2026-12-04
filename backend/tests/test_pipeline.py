@@ -67,6 +67,21 @@ def test_smoke_ml_conformal_and_fastapi(tmp_path: Path) -> None:
     assert "speedup_factor" in report
     assert "ood_test" in report
 
+    # Verify vectorized batched EnsemblePredictor matches sequential forward pass to < 1e-4 MPa
+    from morphcheck.geometry.base_mesh import BaseMesh
+    from morphcheck.ml.model import EnsemblePredictor
+
+    bm_loaded = BaseMesh.load(data_dir / "base_mesh.npz")
+    predictor = EnsemblePredictor.load(ckpt_dir / "ensemble.pt", base_mesh=bm_loaded, device="cpu")
+    test_p = BracketParams()
+    test_coords = morph_bracket(bm_loaded, test_p)
+    p_batched = predictor.predict(test_coords, test_p.tip_load)
+    p_seq = predictor.predict_sequential(test_coords, test_p.tip_load)
+    assert abs(p_batched.point_peak_mpa - p_seq.point_peak_mpa) < 1e-4
+    assert abs(p_batched.uncalibrated_peak_mpa - p_seq.uncalibrated_peak_mpa) < 1e-4
+    assert abs(p_batched.raw_uncertainty_mpa - p_seq.raw_uncertainty_mpa) < 1e-4
+    assert float(np.max(np.abs(p_batched.mean_von_mises - p_seq.mean_von_mises))) < 1e-4
+
     app = create_app(data_dir=data_dir, ckpt_dir=ckpt_dir, mode="smoke")
     client = TestClient(app)
 

@@ -1,10 +1,17 @@
-# MorphCheck — Final Ubuntu Linux + RTX 3060 Production Checklist
+# MorphCheck — Ubuntu Linux + RTX 3060 Production Guide
 
-Run these steps once you move to your **Ubuntu Linux** machine with your **NVIDIA RTX 3060** connected to generate the full 1,150-sample high-density FEA dataset and train the production 5-model MeshGraphNet ensemble.
+Steps 1–4 are complete (`data/full/base_mesh.npz`, `data/full/benchmark_report.json`, `checkpoints/full/ensemble.pt`, and `checkpoints/full/conformal_params.json` are committed in the repository). FastAPI now auto-detects and loads the `full` 12,000-tetrahedron 5-model ensemble by default.
+
+> **Optional 5-second GPU speedup retime on Ubuntu + RTX 3060:**  
+> After pulling the vectorized `torch.baddbmm` ensemble predictor, re-measure genuine `scikit-fem` FEA vs CUDA batched 5-model GNN latency in place (no retraining or `.npz` splits required):
+> ```bash
+> source backend/.venv/bin/activate
+> python -m morphcheck.ml.benchmark --retime --data-dir data/full --ckpt-dir checkpoints/full --fea-backend skfem --device cuda
+> ```
 
 ---
 
-## 1. Ubuntu System & Python Environment Setup
+## 1. Ubuntu System & Python Environment Setup (Done)
 
 ```bash
 # Optional: system libraries for Gmsh headless export
@@ -90,10 +97,9 @@ Verify in stdout that:
 
 ## 5. Launch the Live Stage Demo
 
-Terminal 1 (FastAPI backend serving `full` mode):
+Terminal 1 (FastAPI backend — auto-loads `full` 12k-tet model):
 ```bash
 source backend/.venv/bin/activate
-export MORPHCHECK_MODE=full
 uvicorn morphcheck.api.main:app --host 0.0.0.0 --port 8000
 ```
 
