@@ -1,0 +1,38 @@
+{
+  "mode": "full",
+  "density": "full",
+  "num_nodes": 2850,
+  "num_tets": 12000,
+  "seed": 42,
+  "yield_strength_mpa": 276.0,
+  "splits": {
+    "train": {
+      "count": 650,
+      "unsafe_count": 4,
+      "mean_peak_mpa": 94.89380645751953,
+      "max_peak_mpa": 323.156005859375,
+      "mean_solve_ms": 247.95668029785156
+    },
+    "cal": {
+      "count": 200,
+      "unsafe_count": 2,
+      "mean_peak_mpa": 100.25740051269531,
+      "max_peak_mpa": 324.646240234375,
+      "mean_solve_ms": 237.28147888183594
+    },
+    "id_test": {
+      "count": 150,
+      "unsafe_count": 3,
+      "mean_peak_mpa": 99.49671936035156,
+      "max_peak_mpa": 331.0057067871094,
+      "mean_solve_ms": 238.22349548339844
+    },
+    "ood_test": {
+      "count": 150,
+      "unsafe_count": 140,
+      "mean_peak_mpa": 664.657470703125,
+      "max_peak_mpa": 1733.0169677734375,
+      "mean_solve_ms": 240.5234832763672
+    }
+  }
+}

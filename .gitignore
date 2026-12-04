@@ -14,8 +14,13 @@ frontend/.vite/
 
 # Large generated datasets & production checkpoints
 data/raw/
-data/full/
-checkpoints/full/
+data/full/*
+!data/full/base_mesh.npz
+!data/full/metadata.json
+!data/full/benchmark_report.json
+checkpoints/full/*
+!checkpoints/full/ensemble.pt
+!checkpoints/full/conformal_params.json
 
 # OS / Editor
 .DS_Store
