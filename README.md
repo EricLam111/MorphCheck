@@ -20,6 +20,8 @@ Trained on **1,000 In-Distribution** 3D linear elastic static FEA runs (`650` tr
 
 *See [data/full/benchmark_report.json](./data/full/benchmark_report.json) for all 300 per-design evaluation records.*
 
+*RTX 3060 wall-clock: 5-model GNN **28.56 ms** vs scikit-fem 3D FEA **249.22 ms** → **8.7×** speedup on designs that skip escalation (batch 1).*
+
 ---
 
 ## System Architecture
@@ -31,7 +33,7 @@ Trained on **1,000 In-Distribution** 3D linear elastic static FEA runs (`650` tr
 [1] Analytical Diffeomorphic Morpher  ──► 2,850-node / 12,000-tet 3D L-Bracket (det J > 0)
    │
    ▼
-[2] Vectorized 5-Model Pure-PyTorch MeshGraphNet Ensemble (torch.baddbmm + Randomized Priors)
+[2] Fused 5-Model Pure-PyTorch MeshGraphNet Ensemble (torch.bmm + Randomized Priors)
    ├──► Mean 3D Stress Field (per-node von Mises MPa + 3D displacement mm)
    └──► Raw Uncertainty û(x) (epistemic ensemble spread)
    │
@@ -55,9 +57,8 @@ The repository includes the production `full` checkpoint (`checkpoints/full/ense
 
 ### 1. Backend (FastAPI + PyTorch + `scikit-fem`)
 ```bash
-python -m venv backend/.venv
-# Linux/macOS: source backend/.venv/bin/activate
-# Windows:     backend\.venv\Scripts\activate
+conda create -y -n morphcheck python=3.12 pip
+conda activate morphcheck
 
 pip install torch --index-url https://download.pytorch.org/whl/cu124   # or /whl/cpu without GPU
 pip install -e backend
@@ -75,7 +76,7 @@ pnpm dev
 Open `http://127.0.0.1:5173`.
 
 ### 3. Optional: Re-Measure CUDA Speedup on RTX 3060
-After pulling the vectorized `torch.baddbmm` ensemble predictor onto your CUDA machine, run a 5-second in-place timing refresh:
+After pulling the fused 5-model ensemble predictor onto your CUDA machine, run a quick in-place timing refresh:
 ```bash
 python -m morphcheck.ml.benchmark --retime --data-dir data/full --ckpt-dir checkpoints/full --fea-backend skfem --device cuda
 ```
