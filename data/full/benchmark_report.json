@@ -1,8 +1,8 @@
 {
   "yield_strength_mpa": 276.0,
-  "mean_fea_ms": 238.22,
-  "mean_gnn_ms": 29.31,
-  "speedup_factor": 8.1,
+  "mean_fea_ms": 249.22,
+  "mean_gnn_ms": 28.56,
+  "speedup_factor": 8.7,
   "conformal": {
     "alpha": 0.02,
     "quantile_q": 2.321,
@@ -18,8 +18,8 @@
     "escalation_rate": 0.1533,
     "peak_mae_mpa": 7.51,
     "peak_r2": 0.9731,
-    "mean_fea_ms": 238.22,
-    "mean_gnn_ms": 29.31,
+    "mean_fea_ms": 249.22,
+    "mean_gnn_ms": 28.56,
     "samples": [
       {
         "index": 0,
@@ -2631,8 +2631,8 @@
     "escalation_rate": 1.0,
     "peak_mae_mpa": 410.81,
     "peak_r2": -1.3681,
-    "mean_fea_ms": 240.52,
-    "mean_gnn_ms": 29.32,
+    "mean_fea_ms": 249.22,
+    "mean_gnn_ms": 28.56,
     "samples": [
       {
         "index": 0,
