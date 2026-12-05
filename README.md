@@ -1,5 +1,13 @@
 # MorphCheck — Uncertainty-Aware Neural FEA Surrogate
 
+> **Note for Humans (Project Status: Stopped)**
+>
+> - **Purpose:** MorphCheck was built as an AI for Science prototype to test whether pairing a 5-model 3D MeshGraphNet surrogate with Normalized Split Conformal Prediction can provide real-time 3D stress feedback during interactive bracket editing while flagging out-of-distribution geometries and escalating them to a real FEA solver (`scikit-fem`) with zero unsafe false negatives.
+> - **Why development is stopped:**
+>   1. **Narrow scope:** The surrogate only supports a single parametric 3D L-bracket under linear elastic static loading with fixed-topology mesh morphing. Supporting arbitrary CAD uploads, nonlinear plasticity, or multi-part assemblies would require variable-topology meshing and much larger datasets.
+>   2. **Limited real-world speedup at this scale:** On the 12,000-tet mesh (RTX 3060 + 24-core CPU), batch-1 speedup was `8.7×` (`28.56 ms` 5-model GNN vs `249.22 ms` `scikit-fem`)—PyTorch's 3D `index_add_` scatter bottlenecks small-graph GPU inference, while linear FEA at 12k tets is already fast enough that `80×+` speedups would require much finer/nonlinear simulations or custom sparse GPU kernels.
+>   3. **Compute & data cost:** Training the 5-model ensemble took ~2 hours on an RTX 3060 for a single bracket family, making generalization across diverse engineering parts costly without dedicated compute.
+
 **Track:** AI for Science  
 **Domain:** Interactive 3D structural mechanics & conformal uncertainty quantification
 
